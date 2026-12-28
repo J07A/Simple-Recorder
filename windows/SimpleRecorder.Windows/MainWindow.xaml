@@ -1,0 +1,91 @@
+<Window x:Class="GrabadoraSencilla.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Grabadora sencilla" Height="790" Width="920" MinHeight="660" MinWidth="690"
+        Background="{StaticResource CanvasBrush}" WindowStartupLocation="CenterScreen">
+  <Grid Margin="20">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="ProColumn" Width="0"/></Grid.ColumnDefinitions>
+    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="MainPanel" Width="520" HorizontalAlignment="Left">
+        <DockPanel Margin="0,0,0,12">
+          <TextBlock Text="Grabadora sencilla" FontSize="25" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" />
+          <Button x:Name="SettingsButton" Content="Ajustes" DockPanel.Dock="Right" Click="SettingsButton_Click" />
+        </DockPanel>
+        <TextBlock x:Name="DeviceSummary" Text="Buscando dispositivos…" Foreground="#687487" Margin="0,0,0,12" />
+        <Border Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" BorderBrush="#DCE2E9" BorderThickness="1">
+          <StackPanel>
+            <Grid Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Modo" VerticalAlignment="Center"/><ComboBox x:Name="ModePicker" Grid.Column="1" SelectionChanged="ModePicker_SelectionChanged"><ComboBoxItem Content="Audio"/><ComboBoxItem Content="Video"/></ComboBox>
+            </Grid>
+            <Grid x:Name="AudioDeviceRow" Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Entrada de audio" VerticalAlignment="Center"/><ComboBox x:Name="AudioDevicePicker" Grid.Column="1" SelectionChanged="AudioDevicePicker_SelectionChanged" />
+            </Grid>
+            <Grid x:Name="VideoDeviceRow" Margin="0,0,0,7" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Cámara" VerticalAlignment="Center"/><ComboBox x:Name="CameraPicker" Grid.Column="1" />
+            </Grid>
+            <Grid x:Name="ChannelRow" Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Canales" VerticalAlignment="Center"/><ComboBox x:Name="ChannelPicker" Grid.Column="1" SelectionChanged="ChannelPicker_SelectionChanged"><ComboBoxItem Content="Mono" Tag="1"/><ComboBoxItem Content="Estéreo (L/R)" Tag="2"/></ComboBox>
+            </Grid>
+            <Grid x:Name="FormatRow" Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Formato" VerticalAlignment="Center"/><ComboBox x:Name="FormatPicker" Grid.Column="1"><ComboBoxItem Content="WAV · 16 bits"/><ComboBoxItem Content="MP3 · 192 kb/s"/><ComboBoxItem Content="M4A · AAC"/></ComboBox>
+            </Grid>
+            <Grid Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Carpeta" VerticalAlignment="Center"/><DockPanel Grid.Column="1"><TextBox x:Name="FolderBox" IsReadOnly="True" VerticalContentAlignment="Center"/><Button Content="Elegir…" Click="ChooseFolder_Click" /></DockPanel>
+            </Grid>
+            <TextBox x:Name="NameBox" Margin="0,6,0,2" Padding="7" ToolTip="Nombre opcional; se añade fecha y hora al guardar." />
+            <TextBlock Text="Se añadirá la fecha y hora al guardar." FontSize="11" Foreground="#687487" Margin="2,0,0,3" />
+          </StackPanel>
+        </Border>
+        <Border Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,12,0,0" BorderBrush="#DCE2E9" BorderThickness="1">
+          <StackPanel>
+            <TextBlock Text="Nivel de entrada" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <Grid x:Name="MeterMonoRow" Height="25"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions><ProgressBar x:Name="MonoMeter" Minimum="-60" Maximum="0" Value="-60" Height="16" VerticalAlignment="Center"/><TextBlock x:Name="MonoDbText" Grid.Column="1" Text="−∞ dBFS" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11"/></Grid>
+            <Grid x:Name="MeterStereoRows" Visibility="Collapsed" Margin="0,0,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition Height="25"/></Grid.RowDefinitions>
+              <TextBlock Text="L" VerticalAlignment="Center"/><ProgressBar x:Name="LeftMeter" Grid.Column="1" Grid.Row="0" Minimum="-60" Maximum="0" Value="-60" Height="16" VerticalAlignment="Center"/><TextBlock x:Name="LeftDbText" Grid.Column="2" Text="−∞" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11"/>
+              <TextBlock Text="R" Grid.Row="1" VerticalAlignment="Center"/><ProgressBar x:Name="RightMeter" Grid.Column="1" Grid.Row="1" Minimum="-60" Maximum="0" Value="-60" Height="16" VerticalAlignment="Center"/><TextBlock x:Name="RightDbText" Grid.Column="2" Grid.Row="1" Text="−∞" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11"/>
+            </Grid>
+            <CheckBox x:Name="MonitorCheck" Content="Monitorear micrófono" Margin="0,8,0,2" Checked="MonitorCheck_Changed" Unchecked="MonitorCheck_Changed" />
+            <TextBlock Text="Usa audífonos para evitar acoples." FontSize="11" Foreground="#A0782D" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="ProcessingBorder" Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,12,0,0" BorderBrush="#DCE2E9" BorderThickness="1">
+          <StackPanel>
+            <CheckBox x:Name="ProcessingEnabled" Content="Procesamiento Pro" FontSize="15" FontWeight="SemiBold" IsChecked="False" Checked="ProcessingEnabled_Changed" Unchecked="ProcessingEnabled_Changed" />
+            <StackPanel x:Name="ProcessingPanel" Visibility="Collapsed" Margin="0,10,0,0">
+              <CheckBox x:Name="HighPassEnabled" Content="Filtro pasaaltos 12 dB/oct" />
+              <DockPanel Margin="0,5"><TextBlock Text="Frecuencia pasaaltos (Hz)" Width="180" VerticalAlignment="Center"/><Slider x:Name="HighPassSlider" Minimum="20" Maximum="500" Value="80"/><TextBlock x:Name="HighPassValue" Width="42" Text="80" TextAlignment="Right" VerticalAlignment="Center"/></DockPanel>
+              <CheckBox x:Name="EqEnabled" Content="Activar EQ de 5 bandas" Margin="0,8,0,2" />
+              <UniformGrid Columns="5" Margin="0,4,0,2">
+                <StackPanel><TextBlock Text="80 Hz"/><Slider x:Name="Eq0" Minimum="-12" Maximum="12" Value="0"/><TextBlock x:Name="Eq0Value" Text="0 dB"/></StackPanel>
+                <StackPanel><TextBlock Text="250 Hz"/><Slider x:Name="Eq1" Minimum="-12" Maximum="12" Value="0"/><TextBlock x:Name="Eq1Value" Text="0 dB"/></StackPanel>
+                <StackPanel><TextBlock Text="1 kHz"/><Slider x:Name="Eq2" Minimum="-12" Maximum="12" Value="0"/><TextBlock x:Name="Eq2Value" Text="0 dB"/></StackPanel>
+                <StackPanel><TextBlock Text="4 kHz"/><Slider x:Name="Eq3" Minimum="-12" Maximum="12" Value="0"/><TextBlock x:Name="Eq3Value" Text="0 dB"/></StackPanel>
+                <StackPanel><TextBlock Text="12 kHz"/><Slider x:Name="Eq4" Minimum="-12" Maximum="12" Value="0"/><TextBlock x:Name="Eq4Value" Text="0 dB"/></StackPanel>
+              </UniformGrid>
+              <CheckBox x:Name="CompressorEnabled" Content="Activar compresor" Margin="0,8,0,2" />
+              <DockPanel Margin="0,4"><TextBlock Text="Umbral (dBFS)" Width="120"/><Slider x:Name="ThresholdSlider" Minimum="-60" Maximum="0" Value="-18"/><TextBlock x:Name="ThresholdValue" Width="38" Text="−18" TextAlignment="Right"/></DockPanel>
+              <DockPanel Margin="0,4"><TextBlock Text="Ratio" Width="120"/><Slider x:Name="RatioSlider" Minimum="1" Maximum="20" Value="3"/><TextBlock x:Name="RatioValue" Width="38" Text="3:1" TextAlignment="Right"/></DockPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <DockPanel Margin="0,12,0,0">
+          <Button x:Name="RecordButton" Content="Iniciar grabación" Width="190" Height="44" Background="{StaticResource NavyBrush}" Foreground="White" FontSize="15" FontWeight="Bold" Click="RecordButton_Click" />
+          <TextBlock x:Name="ClockText" Text="00:00:00" FontFamily="Consolas" FontSize="23" VerticalAlignment="Center" Margin="12,0" />
+        </DockPanel>
+        <TextBlock x:Name="StatusText" Text="" TextWrapping="Wrap" Foreground="#687487" Margin="4,7" />
+        <DockPanel Margin="0,12,0,5">
+          <TextBlock Text="Grabaciones recientes" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource NavyBrush}" VerticalAlignment="Center" />
+          <Button Content="Abrir carpeta" DockPanel.Dock="Right" Click="OpenFolder_Click" />
+          <Button Content="↻" DockPanel.Dock="Right" ToolTip="Actualizar lista" Click="RefreshTakes_Click" />
+        </DockPanel>
+        <ListBox x:Name="TakesList" Height="190" MouseDoubleClick="TakesList_MouseDoubleClick" />
+        <DockPanel Margin="0,7,0,0">
+          <ComboBox x:Name="ProfilePicker" Width="200" />
+          <Button Content="Guardar perfil" Click="SaveProfile_Click" />
+          <Button Content="Cargar" Click="LoadProfile_Click" />
+          <Button Content="Eliminar" Click="DeleteProfile_Click" />
+        </DockPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Window>
