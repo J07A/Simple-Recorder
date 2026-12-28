@@ -45,7 +45,7 @@ internal sealed class VideoRecorder : IDisposable
             using var converted = SoftwareBitmap.Convert(bitmap, BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
             int width = converted.PixelWidth, height = converted.PixelHeight;
             if (width <= 0 || height <= 0 || width * height > 16_000_000) return;
-            var buffer = new Windows.Storage.Streams.Buffer((uint)(width * height * 4));
+            var buffer = new global::Windows.Storage.Streams.Buffer((uint)(width * height * 4));
             converted.CopyToBuffer(buffer);
             using var data = DataReader.FromBuffer(buffer);
             byte[] bytes = new byte[buffer.Length];
