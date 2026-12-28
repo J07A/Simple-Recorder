@@ -1,6 +1,7 @@
 using Windows.Media.Capture;
 using Windows.Media.MediaProperties;
 using Windows.Storage;
+using System.IO;
 
 namespace GrabadoraSencilla.Windows;
 
@@ -34,7 +35,6 @@ internal sealed class VideoRecorder : IDisposable
         {
             await recording.StopAsync();
             await recording.FinishAsync();
-            recording.Dispose();
             recording = null;
         }
         if (capture is not null)
@@ -47,7 +47,6 @@ internal sealed class VideoRecorder : IDisposable
 
     public void Dispose()
     {
-        recording?.Dispose();
         capture?.Dispose();
         recording = null;
         capture = null;

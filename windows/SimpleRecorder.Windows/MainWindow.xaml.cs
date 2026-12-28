@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using NAudio.Wave;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -317,7 +318,9 @@ public partial class MainWindow : Window
 
     private void TakesList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (TakesList.SelectedItem is not string path || !File.Exists(path)) return;
+        if (TakesList.SelectedItem is not string selected) return;
+        string path = selected;
+        if (!File.Exists(path)) return;
         if (Path.GetExtension(path).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
         {
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
