@@ -21,7 +21,10 @@
               <TextBlock Text="Entrada de audio" VerticalAlignment="Center"/><ComboBox x:Name="AudioDevicePicker" Grid.Column="1" SelectionChanged="AudioDevicePicker_SelectionChanged" />
             </Grid>
             <Grid x:Name="VideoDeviceRow" Margin="0,0,0,7" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <TextBlock Text="Cámara" VerticalAlignment="Center"/><ComboBox x:Name="CameraPicker" Grid.Column="1" />
+              <TextBlock Text="Cámara" VerticalAlignment="Center"/><ComboBox x:Name="CameraPicker" Grid.Column="1" SelectionChanged="CameraPicker_SelectionChanged" />
+            </Grid>
+            <Grid x:Name="VideoAudioRow" Margin="0,0,0,7" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Micrófono de video" VerticalAlignment="Center"/><ComboBox x:Name="VideoAudioPicker" Grid.Column="1" DisplayMemberPath="Name" SelectionChanged="VideoAudioPicker_SelectionChanged" />
             </Grid>
             <Grid x:Name="ChannelRow" Margin="0,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <TextBlock Text="Canales" VerticalAlignment="Center"/><ComboBox x:Name="ChannelPicker" Grid.Column="1" SelectionChanged="ChannelPicker_SelectionChanged"><ComboBoxItem Content="Mono" Tag="1"/><ComboBoxItem Content="Estéreo (L/R)" Tag="2"/></ComboBox>
@@ -36,9 +39,13 @@
             <TextBlock Text="Se añadirá la fecha y hora al guardar." FontSize="11" Foreground="#687487" Margin="2,0,0,3" />
           </StackPanel>
         </Border>
+        <Border x:Name="VideoPreviewBorder" Background="#111820" CornerRadius="12" Padding="4" Margin="0,12,0,0" Visibility="Collapsed">
+          <Image x:Name="CameraPreviewImage" Height="220" Stretch="Uniform" />
+        </Border>
         <Border Background="{StaticResource SurfaceBrush}" CornerRadius="12" Padding="14" Margin="0,12,0,0" BorderBrush="#DCE2E9" BorderThickness="1">
           <StackPanel>
             <TextBlock Text="Nivel de entrada" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <Button x:Name="CheckInputButton" Content="Comprobar entrada" HorizontalAlignment="Left" Click="CheckInputButton_Click" />
             <Grid x:Name="MeterMonoRow" Height="25"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions><ProgressBar x:Name="MonoMeter" Minimum="-60" Maximum="0" Value="-60" Height="16" VerticalAlignment="Center"/><TextBlock x:Name="MonoDbText" Grid.Column="1" Text="−∞ dBFS" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11"/></Grid>
             <Grid x:Name="MeterStereoRows" Visibility="Collapsed" Margin="0,0,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition Height="25"/></Grid.RowDefinitions>
               <TextBlock Text="L" VerticalAlignment="Center"/><ProgressBar x:Name="LeftMeter" Grid.Column="1" Grid.Row="0" Minimum="-60" Maximum="0" Value="-60" Height="16" VerticalAlignment="Center"/><TextBlock x:Name="LeftDbText" Grid.Column="2" Text="−∞" TextAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11"/>

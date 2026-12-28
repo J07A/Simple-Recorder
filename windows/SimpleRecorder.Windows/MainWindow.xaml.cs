@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Windows.Devices.Enumeration;
+using System.Windows.Media.Imaging;
 
 namespace GrabadoraSencilla.Windows;
 
@@ -32,6 +33,8 @@ public partial class MainWindow : Window
     private string? temporaryWave;
     private DateTime startedAt;
     private bool recording;
+    private bool inputMonitoring;
+    private WriteableBitmap? previewBitmap;
     private int channelCount = 1;
     private readonly string statePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Grabadora sencilla", "settings.json");
 
@@ -67,6 +70,8 @@ public partial class MainWindow : Window
         {
             var audio = await DeviceInformation.FindAllAsync(DeviceClass.AudioCapture);
             winAudioDevices.AddRange(audio.Select(d => new WinAudioDevice(d.Id, d.Name)));
+            VideoAudioPicker.ItemsSource = winAudioDevices;
+            if (winAudioDevices.Count > 0) VideoAudioPicker.SelectedIndex = 0;
             var video = await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture);
             cameras.AddRange(video.Select(d => new CameraDevice(d.Id, d.Name)));
             CameraPicker.ItemsSource = cameras;
@@ -94,7 +99,12 @@ public partial class MainWindow : Window
         if (audioDevices.Count == 0) StatusText.Text = "No se encontró ninguna entrada de audio.";
     }
 
-    private void ModePicker_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateMode();
+    private async void ModePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateMode();
+        await PrepareVideoPreviewAsync();
+        if (ModePicker.SelectedIndex == 0 && !recording && MonitorCheck.IsChecked == true) StartAudioMonitor();
+    }
 
     private void UpdateMode()
     {
@@ -104,6 +114,8 @@ public partial class MainWindow : Window
         ChannelRow.Visibility = isVideo ? Visibility.Collapsed : Visibility.Visible;
         FormatRow.Visibility = isVideo ? Visibility.Collapsed : Visibility.Visible;
         VideoDeviceRow.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
+        VideoAudioRow.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
+        VideoPreviewBorder.Visibility = isVideo ? Visibility.Visible : Visibility.Collapsed;
         MonitorCheck.Visibility = isVideo ? Visibility.Collapsed : Visibility.Visible;
         ProcessingBorder.Visibility = isVideo ? Visibility.Collapsed : Visibility.Visible;
         RecordButton.Content = recording ? "Detener y guardar" : (isVideo ? "Iniciar video" : "Iniciar grabación");
@@ -112,7 +124,55 @@ public partial class MainWindow : Window
             : (AudioDevicePicker.SelectedItem is InputDevice d ? $"{d.Name} · {(channelCount == 2 ? "Estéreo L/R" : "Mono")}" : "Sin dispositivo de audio");
     }
 
-    private void AudioDevicePicker_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateMode();
+    private void AudioDevicePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateMode();
+        if (!recording && inputMonitoring) { StopInputCapture(); StartAudioMonitor(); }
+    }
+
+    private async void CameraPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ModePicker.SelectedIndex == 1 && IsLoaded) await PrepareVideoPreviewAsync();
+        UpdateMode();
+    }
+
+    private async void VideoAudioPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ModePicker.SelectedIndex == 1 && IsLoaded) await PrepareVideoPreviewAsync();
+    }
+
+    private async Task PrepareVideoPreviewAsync()
+    {
+        if (ModePicker.SelectedIndex != 1)
+        {
+            if (videoRecorder is not null && !recording) { videoRecorder.Dispose(); videoRecorder = null; CameraPreviewImage.Source = null; previewBitmap = null; }
+            return;
+        }
+        if (recording || CameraPicker.SelectedItem is not CameraDevice camera) return;
+        try
+        {
+            videoRecorder?.Dispose();
+            videoRecorder = new VideoRecorder();
+            videoRecorder.FrameReady += (pixels, width, height) => Dispatcher.InvokeAsync(() =>
+            {
+                if (previewBitmap is null || previewBitmap.PixelWidth != width || previewBitmap.PixelHeight != height)
+                {
+                    previewBitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+                    CameraPreviewImage.Source = previewBitmap;
+                }
+                previewBitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+            });
+            string? audioId = (VideoAudioPicker.SelectedItem as WinAudioDevice)?.Id;
+            await videoRecorder.InitializeAsync(camera.Id, audioId);
+            StatusText.Text = "Cámara lista · vista previa activa.";
+        }
+        catch (Exception ex)
+        {
+            videoRecorder?.Dispose(); videoRecorder = null;
+            CameraPreviewImage.Source = null; previewBitmap = null;
+            StatusText.Text = "No se pudo preparar la cámara: " + ex.Message;
+        }
+    }
 
     private void ChannelPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -120,6 +180,7 @@ public partial class MainWindow : Window
         MeterMonoRow.Visibility = channelCount == 1 ? Visibility.Visible : Visibility.Collapsed;
         MeterStereoRows.Visibility = channelCount == 2 ? Visibility.Visible : Visibility.Collapsed;
         UpdateMode();
+        if (!recording && inputMonitoring) { StopInputCapture(); StartAudioMonitor(); }
     }
 
     private void ProcessingEnabled_Changed(object sender, RoutedEventArgs e)
@@ -146,13 +207,14 @@ public partial class MainWindow : Window
             if (ModePicker.SelectedIndex == 1)
             {
                 if (CameraPicker.SelectedItem is not CameraDevice camera) throw new InvalidOperationException("Selecciona una cámara.");
-                var mic = MatchWinAudioDevice((AudioDevicePicker.SelectedItem as InputDevice)?.Name);
-                videoRecorder = new VideoRecorder();
-                await videoRecorder.StartAsync(camera.Id, mic?.Id, final);
+                if (videoRecorder is null) await PrepareVideoPreviewAsync();
+                if (videoRecorder is null) throw new InvalidOperationException("No se pudo preparar la cámara.");
+                await videoRecorder.StartAsync(final);
                 temporaryWave = final;
             }
             else
             {
+                StopInputCapture();
                 if (AudioDevicePicker.SelectedItem is not InputDevice device) throw new InvalidOperationException("Selecciona una entrada de audio.");
                 if (channelCount > device.Channels) throw new InvalidOperationException($"La entrada seleccionada solo ofrece {device.Channels} canal(es).");
                 var format = new WaveFormat(48000, 16, channelCount);
@@ -177,7 +239,6 @@ public partial class MainWindow : Window
 
     private void Input_DataAvailable(object? sender, WaveInEventArgs e)
     {
-        if (writer is null) return;
         byte[] output = new byte[e.BytesRecorded];
         float left = 0, right = 0;
         for (int i = 0; i + 1 < e.BytesRecorded; i += 2)
@@ -194,7 +255,7 @@ public partial class MainWindow : Window
         }
         lock (this)
         {
-            writer.Write(output, 0, output.Length);
+            writer?.Write(output, 0, output.Length);
             if (monitorBuffer is not null) monitorBuffer.AddSamples(output, 0, output.Length);
         }
         Dispatcher.BeginInvoke(() => UpdateMeters(left, right));
@@ -233,6 +294,7 @@ public partial class MainWindow : Window
             {
                 input.StopRecording();
                 input.Dispose(); input = null;
+                inputMonitoring = false;
                 lock (this) { writer?.Dispose(); writer = null; }
                 StopMonitor();
                 string wav = temporaryWave!;
@@ -276,7 +338,48 @@ public partial class MainWindow : Window
 
     private void MonitorCheck_Changed(object sender, RoutedEventArgs e)
     {
-        if (!recording) StatusText.Text = MonitorCheck.IsChecked == true ? "El monitoreo se activa al comenzar una grabación." : "";
+        if (recording) return;
+        if (MonitorCheck.IsChecked == true) StartAudioMonitor();
+        else StopInputCapture();
+    }
+
+    private void CheckInputButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (recording) return;
+        if (inputMonitoring) { StopInputCapture(); CheckInputButton.Content = "Comprobar entrada"; StatusText.Text = "Entrada detenida."; }
+        else { MonitorCheck.IsChecked = false; StartAudioMonitor(); CheckInputButton.Content = "Detener comprobación"; }
+    }
+
+    private void StartAudioMonitor()
+    {
+        if (recording || inputMonitoring) return;
+        try
+        {
+            if (AudioDevicePicker.SelectedItem is not InputDevice device) throw new InvalidOperationException("Selecciona una entrada de audio.");
+            if (channelCount > device.Channels) throw new InvalidOperationException($"La entrada seleccionada solo ofrece {device.Channels} canal(es).");
+            var format = new WaveFormat(48000, 16, channelCount);
+            input = new WaveInEvent { DeviceNumber = device.Index, WaveFormat = format, BufferMilliseconds = 50 };
+            processor = new AudioProcessor(channelCount, format.SampleRate, ReadProcessing());
+            input.DataAvailable += Input_DataAvailable;
+            input.RecordingStopped += Input_RecordingStopped;
+            if (MonitorCheck.IsChecked == true) StartMonitor(format);
+            input.StartRecording();
+            inputMonitoring = true;
+            StatusText.Text = "Entrada activa · habla para comprobar el nivel.";
+        }
+        catch (Exception ex) { StatusText.Text = "No se pudo abrir la entrada: " + ex.Message; StopInputCapture(); }
+    }
+
+    private void StopInputCapture()
+    {
+        if (recording) return;
+        try { input?.StopRecording(); } catch { }
+        input?.Dispose(); input = null;
+        inputMonitoring = false;
+        StopMonitor();
+        CheckInputButton.Content = "Comprobar entrada";
+        MonoMeter.Value = LeftMeter.Value = RightMeter.Value = -60;
+        MonoDbText.Text = "−∞ dBFS"; LeftDbText.Text = RightDbText.Text = "−∞";
     }
 
     private ProcessingSettings ReadProcessing() => new()
@@ -290,9 +393,6 @@ public partial class MainWindow : Window
         ThresholdDb = ThresholdSlider.Value,
         Ratio = RatioSlider.Value
     };
-
-    private WinAudioDevice? MatchWinAudioDevice(string? name) =>
-        winAudioDevices.FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase)) ?? winAudioDevices.FirstOrDefault();
 
     private void ChooseFolder_Click(object sender, RoutedEventArgs e)
     {
